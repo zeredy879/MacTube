@@ -10,13 +10,19 @@ if [[ -d "$resources/Artwork" ]]; then
 fi
 mkdir -p "$resources" "$app/Contents/MacOS"
 cp Info.plist "$app/Contents/"
+for locale in Sources/MacTube/Resources/*.lproj; do
+    plutil -lint "$locale"/*.strings
+    cp -R "$locale" "$resources/"
+done
 if [[ -n "${MACTUBE_VERSION:-}" ]]; then
-    if [[ ! "$MACTUBE_VERSION" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-preview\.([1-9][0-9]{0,3})$ ]]; then
-        echo "Invalid preview version: $MACTUBE_VERSION" >&2
+    if [[ ! "$MACTUBE_VERSION" =~ ^([0-9]+\.[0-9]+\.[0-9]+)(-preview\.([1-9][0-9]{0,3}))?$ ]]; then
+        echo "Invalid version: $MACTUBE_VERSION" >&2
         exit 2
     fi
+    if [[ -n "${BASH_REMATCH[3]:-}" ]]; then
+        plutil -replace CFBundleVersion -string "${BASH_REMATCH[3]}" "$app/Contents/Info.plist"
+    fi
     plutil -replace CFBundleShortVersionString -string "${BASH_REMATCH[1]}" "$app/Contents/Info.plist"
-    plutil -replace CFBundleVersion -string "${BASH_REMATCH[2]}" "$app/Contents/Info.plist"
     plutil -replace MacTubeReleaseVersion -string "$MACTUBE_VERSION" "$app/Contents/Info.plist"
 fi
 plutil -lint "$app/Contents/Info.plist"

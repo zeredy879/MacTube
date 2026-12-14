@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="332" viewBox="0 0 1200 332" role="img" aria-labelledby="title desc">
+  <title id="title">MacTube</title>
+  <desc id="desc">macOS 14+ · Apple silicon and Intel. A macOS window plays an illustrated sunset over a mountain lake.</desc>
+  <defs>
+    <radialGradient id="ambient" cx=".82" cy=".85" r=".7">
+      <stop stop-color="#a02748"/><stop offset=".54" stop-color="#361628"/><stop offset="1" stop-color="#12121b"/>
+    </radialGradient>
+    <linearGradient id="tile" x2=".3" y2="1">
+      <stop stop-color="#ff675d"/><stop offset=".5" stop-color="#ff1338"/><stop offset="1" stop-color="#be052f"/>
+    </linearGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#421d58"/><stop offset=".38" stop-color="#e34464"/><stop offset=".73" stop-color="#ff955d"/><stop offset="1" stop-color="#ffd093"/>
+    </linearGradient>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop stop-color="#fe8676"/><stop offset=".5" stop-color="#a64470"/><stop offset="1" stop-color="#231936"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop stop-color="#080719" stop-opacity="0"/><stop offset="1" stop-color="#080719" stop-opacity=".92"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="442" height="252" rx="16"/></clipPath>
+    <clipPath id="badge"><rect width="108" height="108" rx="26"/></clipPath>
+    <clipPath id="banner"><rect width="1200" height="332" rx="26"/></clipPath>
+  </defs>
+  <g clip-path="url(#banner)">
+    <rect width="1200" height="332" fill="url(#ambient)"/>
+    <g fill="none" stroke="#ff6693" stroke-opacity=".13" stroke-width="1.5">
+      <path d="M310 360C820 349 641 -9 1085 -85"/>
+      <path d="M363 360C816 332 675 8 1106 -79"/>
+      <path d="M425 360C817 308 702 26 1130 -73"/>
+      <path d="M480 360C822 293 733 44 1150 -66"/>
+      <path d="M590 420Q1050 376 1230 95M590 440Q1070 388 1230 140M590 460Q1090 400 1230 185"/>
+    </g>
+    <g transform="translate(82 90)">
+      <g clip-path="url(#badge)">
+        <rect width="108" height="108" fill="url(#tile)"/>
+        <path d="M-4 76C35 113 85 6 116 37V119H-4Z" fill="#8c002e" opacity=".28"/>
+        <path d="M38 30Q38 23 45 27L85 50Q92 54 85 58L45 81Q38 85 38 78Z" fill="#fff"/>
+      </g>
+      <rect width="107" height="107" x=".5" y=".5" fill="none" stroke="#fff" stroke-opacity=".26" rx="26"/>
+    </g>
+    <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+      <text x="216" y="176" font-size="90" font-weight="700" letter-spacing="-4.5" fill="#fff">MacTube</text>
+      <text x="86" y="242" font-size="23" font-weight="500" letter-spacing=".6" fill="#d8d7e5">macOS 14+<tspan dx="20" fill="#ff526d">/</tspan><tspan dx="20">Apple silicon + Intel</tspan></text>
+    </g>
+    <g transform="translate(674 40)">
+      <rect x="3" y="14" width="442" height="252" rx="18" fill="#080817" opacity=".34"/>
+      <g clip-path="url(#frame)">
+        <rect width="442" height="252" fill="#201e2b"/>
+        <circle cx="19" cy="15" r="4.4" fill="#ff605b"/><circle cx="34" cy="15" r="4.4" fill="#ffbd44"/><circle cx="49" cy="15" r="4.4" fill="#00ca4e"/>
+        <path d="M79 11L75 15L79 19M96 11L100 15L96 19M118 15L124 10L130 15M120 14V20H128V14" stroke="#d8d8e8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <g fill="#d8d8e8"><circle cx="411" cy="15" r="1.6"/><circle cx="417" cy="15" r="1.6"/><circle cx="423" cy="15" r="1.6"/></g>
+        <rect y="30" width="442" height="141" fill="url(#sky)"/>
+        <circle cx="266" cy="125" r="59" fill="#ffc671" opacity=".13"/>
+        <circle cx="266" cy="125" r="44" fill="#fff3bb"/>
+        <path d="M0 102L32 94L50 108L87 86L125 115L157 105L174 114L195 108L264 144L303 127L327 115L347 119L407 78L442 66V181H0Z" fill="#c14966"/>
+        <path d="M0 94L22 79L48 99L66 96L111 128L134 121L163 135L192 133L245 159L289 148L345 110L364 114L391 91L407 94L442 66V181H0Z" fill="#7b3258"/>
+        <path d="M0 118L36 110L60 114L89 135L129 143L178 164L244 169L305 158L349 134L369 137L410 109L442 107V180H0Z" fill="#442046"/>
+        <rect y="168" width="442" height="85" fill="url(#lake)"/>
+        <path d="M236 170H298M244 173H285M250 177H277M238 181H289M253 185H302M249 190H272M257 196H288M235 201H274M220 208H290" stroke="#ffdb97" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+        <path d="M0 98L33 127L57 136L95 157L123 160L154 172L197 177L120 184L153 191L209 207L193 219L235 252H0ZM442 122L417 140L398 145L361 169L306 182L387 188L344 198L297 220L266 252H442Z" fill="#211931"/>
+        <path d="M0 168H442V252H0Z" fill="url(#shade)"/>
+        <path d="M17 212H425" stroke="#fff" stroke-opacity=".38" stroke-width="3"/>
+        <path d="M17 212H169" stroke="#ff2948" stroke-width="3"/>
+        <circle cx="169" cy="212" r="4.5" fill="#ff2948"/>
+        <path fill="#fff" d="M22 225H26V238H22ZM30 225H34V238H30ZM52 229H56L62 224V239L56 234H52Z"/>
+        <path d="M66 228Q69 231.5 66 235M408 229V225H413M418 225H423V229M408 234V238H413M418 238H423V234" stroke-width="1.8" stroke="#fff" fill="none"/>
+      </g>
+      <rect width="442" height="252" rx="16" fill="none" stroke="#ffdae8" stroke-opacity=".5" stroke-width="1.4"/>
+    </g>
+  </g>
+</svg>

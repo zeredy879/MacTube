@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the committed sources, then publish a preview. No upload in --package-only mode.
+# Build the committed sources. Stable tags become Latest, previews stay prereleases.
 set -euo pipefail
 cd "$(dirname "$0")"
 root="$PWD"
@@ -9,11 +9,16 @@ fail() { printf 'MacTube: %s\n' "$*" >&2; exit 1; }
 mode=publish
 if [[ "${1:-}" == --package-only ]]; then mode=package; shift; fi
 tag="${1:-}"
-if [[ $# != 1 || ! "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-preview\.[1-9][0-9]{0,3}$ ]]; then
-    fail "Usage: ./release.sh [--package-only] v1.0.0-preview.1"
+if [[ $# != 1 || ! "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-preview\.[1-9][0-9]{0,3})?$ ]]; then
+    fail "Usage: ./release.sh [--package-only] v1.0.0[-preview.1]"
 fi
 sha=$(git rev-parse --verify HEAD)
 version="${tag#v}"
+preview=false
+if [[ "$tag" == *-preview.* ]]; then preview=true; fi
+if [[ "$preview" == false && "$(plutil -extract MacTubeReleaseVersion raw Info.plist)" != "$version" ]]; then
+    fail "For a stable release, update Info.plist to match the tag first."
+fi
 if [[ -n "$(git status --porcelain --untracked-files=normal)" ]]; then
     fail "Commit or set aside local changes before packaging."
 fi
@@ -53,6 +58,11 @@ asset="MacTube-$version-macOS-universal.zip"
     extracted="$stage/verify/$app"
     codesign --verify --deep --strict "$extracted"
     lipo "$extracted/Contents/MacOS/MacTube" -verify_arch arm64 x86_64
+    for locale in "$stage/src/Sources/MacTube/Resources/"*.lproj; do
+        for file in Localizable.strings InfoPlist.strings; do
+            cmp "$locale/$file" "$extracted/Contents/Resources/$(basename "$locale")/$file"
+        done
+    done
     [[ "$(plutil -extract MacTubeReleaseVersion raw "$extracted/Contents/Info.plist")" == "$version" ]] ||
         fail "Unexpected application version."
     shasum -a 256 "$asset" > SHA256SUMS
@@ -66,12 +76,7 @@ echo "Verified $out/$asset"
 if [[ "$mode" == package ]]; then exit 0; fi
 
 [[ "$(git rev-parse HEAD)" == "$sha" ]] || fail "HEAD changed while building."
-# Only an authenticated 404 can trigger first-time repository creation.
-if ! info=$(gh api "repos/$repo" --jq '"\(.full_name) \(.visibility)"' 2>"$stage/api-error"); then
-    if ! grep -q 'HTTP 404' "$stage/api-error"; then cat "$stage/api-error" >&2; exit 1; fi
-    gh repo create "$repo" --public --description "Native macOS client for YouTube, built with SwiftUI and WebKit. Preview."
-    info=$(gh api "repos/$repo" --jq '"\(.full_name) \(.visibility)"')
-fi
+info=$(gh api "repos/$repo" --jq '"\(.full_name) \(.visibility)"')
 [[ "$info" == "$repo public" ]] || fail "Unexpected repository or visibility: $info"
 if gh release view "$tag" --repo "$repo" --json url --jq .url 2>/dev/null; then
     fail "$tag already has a release. Choose a new preview number."
@@ -83,12 +88,17 @@ fi
 git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
     push --atomic origin "$sha:refs/heads/main" "refs/tags/$tag:refs/tags/$tag"
 git branch --set-upstream-to=origin/main main
-args=(--repo "$repo" --verify-tag --title "MacTube $version" --prerelease --latest=false)
+args=(--repo "$repo" --verify-tag --title "MacTube $version")
+if [[ "$preview" == true ]]; then
+    args+=(--prerelease --latest=false)
+else
+    args+=(--latest)
+fi
 if [[ -s "$stage/src/Docs/$tag.md" ]]; then
     args+=(--notes-file "$stage/src/Docs/$tag.md")
 else
-    args+=(--generate-notes --notes "macOS 14+ · Apple Silicon / Intel · 临时签名，尚未公证。")
+    args+=(--generate-notes --notes "macOS 14+ · Apple silicon / Intel · Ad hoc signed, without Apple notarization.")
 fi
 gh release create "$tag" "$stage/assets/$asset" "$stage/assets/SHA256SUMS" "${args[@]}"
 gh release view "$tag" --repo "$repo" --json url,isDraft,isPrerelease,assets \
-    --jq 'if .isPrerelease and (.isDraft | not) and (.assets | length) == 2 then .url else error("Check release state and assets.") end'
+    --jq "if .isPrerelease == $preview and (.isDraft | not) and (.assets | length) == 2 then .url else error(\"Check release state and assets.\") end"

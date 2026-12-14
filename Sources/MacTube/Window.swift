@@ -9,22 +9,21 @@ struct SiteView: NSViewRepresentable {
 
 struct MainWindow: View {
     @EnvironmentObject private var session: Session
-    @EnvironmentObject private var account: YouTubeAccount
 
     var body: some View {
         ZStack {
             SiteView(web: session.web)
             if let error = session.failure {
                 ContentUnavailableView {
-                    Label("网页加载失败", systemImage: "wifi.exclamationmark")
+                    Label(tr("Couldn’t load the page"), systemImage: "wifi.exclamationmark")
                 } description: {
                     Text(error)
                 } actions: {
-                    Button("返回首页") { session.open(YouTube.home) }
-                    Button("重试") { session.reload() }.buttonStyle(.borderedProminent)
+                    Button(tr("Go Home")) { session.open(YouTube.home) }
+                    Button(tr("Retry")) { session.reload() }.buttonStyle(.borderedProminent)
                 }.background(.background)
             } else if !session.hasContent {
-                ProgressView("正在载入 YouTube…")
+                ProgressView(tr("Loading YouTube…"))
                     .padding(18).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
                     .allowsHitTesting(false)
             }
@@ -47,43 +46,32 @@ struct MainWindow: View {
         .navigationTitle(session.windowTitle)
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {
-                Button("后退", systemImage: "chevron.left") { session.back() }
-                    .help("后退 (⌘[)").disabled(!session.canBack)
-                Button("前进", systemImage: "chevron.right") { session.forward() }
-                    .help("前进 (⌘])").disabled(!session.canForward)
-                Button("首页", systemImage: "house") { session.open(YouTube.home) }.help("首页 (⌘1)")
-                Button("重新载入", systemImage: "arrow.clockwise") { session.reload() }.help("重新载入 (⌘R)")
+                Button(tr("Back"), systemImage: "chevron.left") { session.back() }
+                    .help(tr("Back") + " (⌘[)").disabled(!session.canBack)
+                Button(tr("Forward"), systemImage: "chevron.right") { session.forward() }
+                    .help(tr("Forward") + " (⌘])").disabled(!session.canForward)
+                Button(tr("Home"), systemImage: "house") { session.open(YouTube.home) }.help(tr("Home") + " (⌘1)")
+                Button(tr("Reload"), systemImage: "arrow.clockwise") { session.reload() }.help(tr("Reload") + " (⌘R)")
             }
             ToolbarItemGroup(placement: .primaryAction) {
-                Button { session.showAccount(login: true) } label: {
-                    if account.connected {
-                        Label(account.profile?.title ?? "我的 YouTube", systemImage: "person.crop.circle.fill")
-                            .lineLimit(1).frame(maxWidth: 160)
-                    } else {
-                        Label("登录", systemImage: "person.crop.circle")
-                    }
-                }
-                .labelStyle(.titleAndIcon)
-                .help(account.connected ? "查看账号、订阅和播放列表" : "使用默认浏览器登录 YouTube")
-                Button("复制链接", systemImage: "link") { session.copyLink() }
-                    .help("复制当前链接 (⇧⌘C)").disabled(!session.canShare)
-                Menu("更多", systemImage: "ellipsis.circle") {
-                    Button("搜索或打开链接…") { session.dialog = .search }
-                    Button("从剪贴板打开链接") { session.paste() }
+                Button(tr("Copy Link"), systemImage: "link") { session.copyLink() }
+                    .help(tr("Copy Current Link") + " (⇧⌘C)").disabled(!session.canShare)
+                Menu(tr("More"), systemImage: "ellipsis.circle") {
+                    Button(tr("Search or Open Link…")) { session.dialog = .search }
+                    Button(tr("Open Link from Clipboard")) { session.paste() }
+                    Button(tr("Open in Browser")) { session.openInBrowser() }
                     Divider()
-                    Button("本机资料库…") { session.dialog = .library }
-                    Button("设置…") { session.dialog = .settings }
-                }.menuIndicator(.hidden).help("更多")
+                    Button(tr("Local Library…")) { session.dialog = .library }
+                    Button(tr("Settings…")) { session.dialog = .settings }
+                }.menuIndicator(.hidden).help(tr("More"))
             }
         }
         .onAppear { session.start() }
-        .task(id: account.accountID) { await account.loadProfile() }
         .sheet(item: $session.dialog) { dialog in
             switch dialog {
             case .settings: SettingsSheet()
             case .search: SearchSheet()
             case .library: LibrarySheet()
-            case .account: AccountPanel(list: session.accountList)
             }
         }
     }
@@ -97,16 +85,16 @@ struct SearchSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("搜索 YouTube 或打开链接").font(.headline)
-            TextField("关键词、@频道或 YouTube 链接", text: $input).focused($focused)
+            Text(tr("Search YouTube or open a link")).font(.headline)
+            TextField(tr("Keywords, @channel or YouTube link"), text: $input).focused($focused)
                 .textFieldStyle(.roundedBorder).controlSize(.large)
             HStack {
                 if !input.isEmpty, YouTube.destination(input) == nil {
-                    Text("请输入有效的 YouTube 链接").foregroundStyle(.secondary)
+                    Text(tr("Enter a valid YouTube link")).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("打开") {
+                Button(tr("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(tr("Open")) {
                     if let target = YouTube.destination(input) { session.open(target) }
                 }.keyboardShortcut(.defaultAction).disabled(YouTube.destination(input) == nil)
             }

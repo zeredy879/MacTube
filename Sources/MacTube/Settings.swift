@@ -3,7 +3,6 @@ import Security
 
 struct SettingsSheet: View {
     @EnvironmentObject private var session: Session
-    @EnvironmentObject private var account: YouTubeAccount
     @Environment(\.dismiss) private var dismiss
     @AppStorage("nativeSearch") private var legacyKey = false
     @State private var keyError = false
@@ -12,44 +11,41 @@ struct SettingsSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("设置").font(.title2.bold())
+                Text(tr("Settings")).font(.title2.bold())
                 Spacer()
-                Button("完成") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button(tr("Done")) { dismiss() }.keyboardShortcut(.defaultAction)
             }.padding(.horizontal, 20).padding(.vertical, 14)
             Divider()
             Form {
-                Section("网页") {
+                Section(tr("Website")) {
                     HStack {
-                        Stepper("缩放  \(session.zoom)%", value: $session.zoom, in: 50...200, step: 10)
-                        Button("还原") { session.zoom = 100 }.disabled(session.zoom == 100)
-                    }
-                }
-                Section("YouTube 账号") {
-                    HStack {
-                        Text(account.profile?.title ?? (account.connected ? "已授权" : "未登录")).lineLimit(1)
-                        Spacer()
-                        Button(account.connected ? "管理账号…" : (account.configured ? "登录…" : "配置登录…")) {
-                            session.showAccount()
+                        Stepper(value: $session.zoom, in: 50...200, step: 10) {
+                            Text(tr("Page zoom")) + Text(verbatim: "   \(session.zoom)%")
                         }
+                        Button(tr("Reset")) { session.zoom = 100 }.disabled(session.zoom == 100)
                     }
-                    Text("MacTube 通过默认浏览器授权，读取频道、订阅和播放列表。播放页与网页首页使用独立的网站会话。")
-                        .foregroundStyle(.secondary)
+                    Text(tr("Sign in on YouTube. MacTube keeps its own website data, separate from your browser."))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Section(tr("Language")) {
+                    Text(tr("Change the app language in System Settings → General → Language & Region. Choose the website language on YouTube."))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if legacyKey {
-                    Section("旧版搜索密钥") {
-                        Text("新版直接使用 YouTube 搜索，不再使用钥匙串中的 API 密钥。")
-                        Button("移除旧密钥…") { removing = true }
-                        if keyError { Text("移除失败，请检查钥匙串访问权限。").foregroundStyle(.red) }
+                    Section(tr("Previous versions")) {
+                        Button(tr("Remove old search API key…")) { removing = true }
+                        if keyError { Text(tr("Check your Keychain permissions and try again.")).foregroundStyle(.red) }
                     }
                 }
             }.formStyle(.grouped)
-        }.frame(width: 490, height: legacyKey ? 460 : 335)
-            .confirmationDialog("从钥匙串移除旧版搜索密钥？", isPresented: $removing, titleVisibility: .visible) {
-                Button("移除密钥", role: .destructive) { removeKey() }
-                Button("取消", role: .cancel) {}
+        }.frame(width: 510, height: legacyKey ? 510 : 395)
+            .confirmationDialog(tr("Remove the old search key from Keychain?"), isPresented: $removing, titleVisibility: .visible) {
+                Button(tr("Remove"), role: .destructive) { removeKey() }
+                Button(tr("Cancel"), role: .cancel) {}
             }
     }
 
+    // Only used on explicit request by users of the first preview.
     private func removeKey() {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,

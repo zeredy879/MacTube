@@ -51,35 +51,35 @@ struct LibrarySheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("本机资料库").font(.title2.bold())
+                Text(tr("Local Library")).font(.title2.bold())
                 Spacer()
-                Button("完成") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button(tr("Done")) { dismiss() }.keyboardShortcut(.defaultAction)
             }
-            Text("这里保留了旧版 MacTube 的本机内容。新的收藏和记录请在 YouTube 中查看。")
+            Text(tr("This archive is from an earlier version of MacTube. Find new saves and history on YouTube."))
                 .foregroundStyle(.secondary)
             if let archive {
                 List {
-                    Section("我的收藏") {
+                    Section(tr("Favorites")) {
                         ForEach(archive.favorites, id: \.id) { row($0.title, $0.author, $0.url()) }
                     }
-                    Section("稍后观看") {
+                    Section(tr("Watch Later")) {
                         ForEach(archive.later, id: \.id) { row($0.title, $0.author, $0.url()) }
                     }
-                    Section("观看记录") {
+                    Section(tr("History")) {
                         ForEach(archive.history, id: \.video.id) { item in
                             let time = archive.trackHistory && archive.resumePlayback ? item.resume : 0
                             row(item.video.title, item.video.author, item.video.url(at: time))
                         }
                     }
-                    Section("固定频道") {
+                    Section(tr("Pinned Channels")) {
                         ForEach(archive.channels, id: \.id) { row($0.title, $0.id, YouTube.channel($0.id)) }
                     }
-                    Section("搜索记录") {
+                    Section(tr("Search History")) {
                         ForEach(archive.searches, id: \.self) { row($0, "", YouTube.search($0)) }
                     }
                 }
             } else {
-                ContentUnavailableView(failed ? "无法读取旧版资料库" : "没有旧版本机资料", systemImage: "books.vertical")
+                ContentUnavailableView(failed ? tr("Couldn’t read the old library") : tr("No local archive found"), systemImage: "books.vertical")
             }
         }.padding(20).frame(width: 550, height: 430)
             .onAppear {

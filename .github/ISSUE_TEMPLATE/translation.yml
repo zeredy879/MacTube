@@ -1,0 +1,23 @@
+name: "Translations · 翻译 · 翻譯 · 翻訳 · 번역 · Traducciones"
+description: "Suggest a translation in any language. 欢迎用母语反馈。"
+title: "[i18n] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please omit private information. 请勿附上个人资料。請勿附上個人資料。
+        個人情報は記載しないでください。개인정보를 제외해 주세요. No incluyas datos privados.
+  - type: input
+    id: language
+    attributes:
+      label: "Language / 语言 / 語言 / 言語 / 언어 / Idioma"
+      placeholder: "Español, 한국어, Français…"
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: "Suggestion / 建议 / 建議 / 提案 / 제안 / Propuesta"
+      description: "Where / 位置 / 場所 / 위치 / Dónde · Original → Translation"
+    validations:
+      required: true

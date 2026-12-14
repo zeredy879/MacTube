@@ -9,7 +9,7 @@ struct Checks {
         count += 1
     }
 
-    @MainActor static func main() async throws {
+    @MainActor static func main() throws {
         let id = "aqz-KE-bpKQ"
         let watch = "https://www.youtube.com/watch?v=" + id
         let playlist = watch + "&list=PL123&index=3&t=1m30s"
@@ -18,6 +18,7 @@ struct Checks {
         expect(YouTube.later.absoluteString == "https://www.youtube.com/playlist?list=WL", "watch later")
         expect(YouTube.liked.absoluteString == "https://www.youtube.com/playlist?list=LL", "liked")
         expect(YouTube.history.path == "/feed/history", "history")
+        expect(YouTube.playlists.path == "/feed/playlists", "playlists")
 
         for address in [
             watch, playlist, watch + "#t=2m", "https://m.youtube.com/shorts/\(id)?si=abc",
@@ -69,8 +70,8 @@ struct Checks {
                         "https://www.youtube.com/signin?action_handle_signin=true", "https://youtube.com/signin_prompt",
                         "https://m.youtube.com/login"] {
             let target = URL(string: address)!
-            expect(YouTube.navigation(to: target, clicked: true) == .signIn, "login link leaves WebKit")
-            expect(YouTube.navigation(to: target, clicked: false) == .signIn, "login redirect leaves WebKit")
+            expect(YouTube.navigation(to: target, clicked: true) == .inApp, "login link stays in WebKit")
+            expect(YouTube.navigation(to: target, clicked: false) == .inApp, "forms and redirects stay in WebKit")
             expect(!YouTube.isShareable(target) && deepLink(address) == nil, "private auth pages")
         }
         let external = URL(string: "https://example.com/")!
@@ -106,7 +107,7 @@ struct Checks {
         expect(LocalLibrary.Watched(video: item.video, seconds: 15, duration: 0).resume == 0, "live video")
         let unchanged = try Data(contentsOf: file)
         expect(unchanged == data, "archive remains untouched")
-        try await checkAccounts()
+        try checkLocalizations()
         print("Passed \(count) checks")
     }
 }

@@ -6,13 +6,12 @@
     <key>CFBundleName</key><string>MacTube</string>
     <key>CFBundleDisplayName</key><string>MacTube</string>
     <key>CFBundleShortVersionString</key><string>1.0.0</string>
-    <key>MacTubeReleaseVersion</key><string>1.0.0-preview.3</string>
-    <key>CFBundleVersion</key><string>3</string>
+    <key>MacTubeReleaseVersion</key><string>1.0.0</string>
+    <key>CFBundleVersion</key><string>4</string>
     <key>CFBundleExecutable</key><string>MacTube</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
-    <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
-    <key>CFBundleLocalizations</key><array><string>zh-Hans</string></array>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleURLTypes</key><array>
         <dict>
             <key>CFBundleURLName</key><string>app.mactube.desktop.open</string>
@@ -22,7 +21,7 @@
     <key>LSApplicationCategoryType</key><string>public.app-category.entertainment</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSHighResolutionCapable</key><true/>
-    <key>NSMicrophoneUsageDescription</key><string>在你使用 YouTube 语音搜索时提供麦克风输入。</string>
+    <key>NSMicrophoneUsageDescription</key><string>YouTube uses the microphone for voice search.</string>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
 </dict>

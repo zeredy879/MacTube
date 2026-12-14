@@ -3,15 +3,13 @@ import Combine
 import WebKit
 
 enum Dialog: String, Identifiable {
-    case settings, search, library, account
+    case settings, search, library
     var id: String { rawValue }
 }
 
 @MainActor
 final class Session: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate {
     let web: WKWebView
-    let account = YouTubeAccount()
-    private(set) var accountList = AccountList.subscriptions
     @Published private(set) var canBack = false
     @Published private(set) var canForward = false
     @Published private(set) var current: URL?
@@ -74,10 +72,9 @@ final class Session: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
         if !started { open(YouTube.home) }
     }
 
-    func showAccount(_ list: AccountList = .subscriptions, login: Bool = false) {
-        accountList = list
-        dialog = .account
-        if login { account.signIn() }
+    func openInBrowser() {
+        // Never send a sign-in URL or a consent redirect to another app.
+        NSWorkspace.shared.open(canShare ? (current ?? YouTube.home) : YouTube.home)
     }
 
     func open(_ url: URL) {
@@ -106,7 +103,7 @@ final class Session: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
 
     func paste() {
         guard let text = NSPasteboard.general.string(forType: .string), let url = YouTube.url(text) else {
-            notify("剪贴板中没有可打开的 YouTube 链接")
+            notify(tr("No YouTube link on the clipboard"))
             return
         }
         open(url)
@@ -116,7 +113,7 @@ final class Session: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
         guard canShare, let url = current else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(url.absoluteString, forType: .string)
-        notify("已复制链接")
+        notify(tr("Link copied"))
     }
 
     func togglePlayback() {
@@ -152,11 +149,6 @@ final class Session: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
         switch YouTube.navigation(to: url, clicked: clicked) {
         case .inApp:
             decisionHandler(.allow)
-        case .signIn:
-            decisionHandler(.cancel)
-            guard action.sourceFrame.isMainFrame, action.request.httpMethod == "GET" else { return }
-            // A redirect can offer sign-in, but only an explicit click opens the browser.
-            showAccount(login: clicked)
         case .external:
             decisionHandler(.cancel)
             NSWorkspace.shared.open(url)
@@ -169,14 +161,8 @@ final class Session: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         guard let url = action.request.url else { return nil }
-        switch YouTube.navigation(to: url, clicked: false) {
-        case .inApp: webView.load(action.request)
-        case .signIn:
-            if action.sourceFrame.isMainFrame, action.request.httpMethod == "GET" {
-                showAccount(login: action.navigationType == .linkActivated)
-            }
-        default: break
-        }
+        guard YouTube.navigation(to: url, clicked: false) == .inApp else { return nil }
+        webView.load(action.request)
         return nil
     }
 
@@ -186,7 +172,6 @@ final class Session: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
         guard response.isForMainFrame, let url = response.response.url else { decisionHandler(.allow); return }
         let policy = YouTube.navigation(to: url, clicked: false)
         decisionHandler(policy == .inApp ? .allow : .cancel)
-        if policy == .signIn { showAccount() }
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {

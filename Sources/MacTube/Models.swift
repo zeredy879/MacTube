@@ -6,6 +6,7 @@ enum YouTube {
     static let later = home.appendingPathComponent("playlist").appending(queryItems: [.init(name: "list", value: "WL")])
     static let liked = home.appendingPathComponent("playlist").appending(queryItems: [.init(name: "list", value: "LL")])
     static let history = home.appendingPathComponent("feed/history")
+    static let playlists = home.appendingPathComponent("feed/playlists")
 
     private static let sites: Set<String> = [
         "youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "studio.youtube.com",
@@ -39,14 +40,13 @@ enum YouTube {
         return !["logout", "redirect", "account", "oops"].contains(page)
     }
 
-    enum Navigation { case inApp, signIn, external, cancel }
+    enum Navigation { case inApp, external, cancel }
 
-    // Identify sign-in separately. Never pass an arbitrary redirect, account
-    // query string or form submission to the browser.
+    // Keep Google's sign-in and consent redirects in the same WebKit session.
+    // Only a user-activated link may hand off to another browser.
     static func navigation(to url: URL, clicked: Bool) -> Navigation {
         guard let host = secureHost(url), !host.isEmpty else { return .cancel }
-        if isSignIn(url) { return .signIn }
-        if sites.contains(host) || consentSites.contains(host) { return .inApp }
+        if sites.contains(host) || signInSites.contains(host) || consentSites.contains(host) { return .inApp }
         return clicked ? .external : .cancel
     }
 
