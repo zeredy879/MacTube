@@ -3,91 +3,110 @@ import Foundation
 @main
 struct Checks {
     static var count = 0
+
     static func expect(_ expr: @autoclosure () -> Bool, _ name: String, line: Int = #line) {
         guard expr() else { fatalError("Test \(name) failed on line \(line)") }
         count += 1
     }
 
-    @MainActor static func main() throws {
+    @MainActor static func main() async throws {
+        let id = "aqz-KE-bpKQ"
+        let watch = "https://www.youtube.com/watch?v=" + id
+        let playlist = watch + "&list=PL123&index=3&t=1m30s"
+        expect(YouTube.home.absoluteString == "https://www.youtube.com/", "official homepage")
+        expect(YouTube.subscriptions.path == "/feed/subscriptions", "subscriptions")
+        expect(YouTube.later.absoluteString == "https://www.youtube.com/playlist?list=WL", "watch later")
+        expect(YouTube.liked.absoluteString == "https://www.youtube.com/playlist?list=LL", "liked")
+        expect(YouTube.history.path == "/feed/history", "history")
+
+        for address in [
+            watch, playlist, watch + "#t=2m", "https://m.youtube.com/shorts/\(id)?si=abc",
+            "https://www.youtube.com/live/\(id)?t=45", "https://www.youtube.com/@example/videos",
+            "https://www.youtube.com/playlist?list=PL123", "https://music.youtube.com/watch?v=\(id)"
+        ] {
+            expect(YouTube.destination("  \(address)\n")?.absoluteString == address, "keep page \(address)")
+        }
+        expect(YouTube.url("www.youtube.com/watch?v=\(id)")?.absoluteString == watch, "no scheme")
+        expect(YouTube.url("http://www.youtube.com/watch?v=\(id)")?.absoluteString == watch, "upgrade http")
+        expect(YouTube.url("https://youtu.be/\(id)?list=PL123&index=3&t=1m30s")?.absoluteString == playlist, "short link context")
+        expect(YouTube.url("https://www.youtube-nocookie.com/embed/\(id)?start=61")?.absoluteString == watch + "&t=61", "embed to watch")
+        expect(YouTube.url("https://youtu.be/\(id)?v=xxxxxxxxxxx&t=5")?.absoluteString == watch + "&t=5", "single video ID")
+        expect(YouTube.destination("  C++ & Swift ")?.absoluteString == "https://www.youtube.com/results?search_query=C%2B%2B%20%26%20Swift", "search encoding")
+        expect(YouTube.destination("  ") == nil, "empty input")
+        expect(YouTube.destination("@test_user")?.path == "/@test_user", "channel handle")
+        expect(YouTube.destination("UCYO_jab_esuFRV4b17AJtAw")?.path == "/channel/UCYO_jab_esuFRV4b17AJtAw", "channel ID")
+        expect(YouTube.channel("@bad/path") == nil, "invalid handle")
+
+        func deepLink(_ input: String) -> URL? {
+            let scheme = URL(string: "mactube://open")!.appending(queryItems: [.init(name: "url", value: input)])
+            return YouTube.deepLink(scheme)
+        }
+        expect(deepLink(playlist)?.absoluteString == playlist, "playlist deep link")
+        expect(deepLink("https://youtu.be/\(id)?t=12")?.absoluteString == watch + "&t=12", "short deep link")
+        for path in ["signin", "logout", "redirect", "account"] {
+            let url = YouTube.home.appendingPathComponent(path)
+            expect(!YouTube.isShareable(url) && deepLink(url.absoluteString) == nil, "private route \(path)")
+        }
+        expect(YouTube.deepLink(URL(string: "mactube://other?url=youtube.com")!) == nil, "wrong action")
+        for input in [
+            "https://youtube.com.example.org/watch?v=\(id)", "https://evil.test@youtube.com/",
+            "https://youtube.com@evil.test/", "https://youtube.com:9999/", "https://accounts.google.com/",
+            "https://youtu.be/bad", watch + "%27", "https://www.youtube.com/watch?v=invalid",
+            "file:///private/tmp/test", "javascript:alert(1)", "https://example.org/"
+        ] {
+            expect(YouTube.url(input) == nil && deepLink(input) == nil, "reject untrusted input \(input)")
+        }
+
+        for address in [
+            "https://www.youtube.com/", "https://consent.youtube.com/", "https://consent.google.com/", playlist
+        ] {
+            let target = URL(string: address)!
+            expect(YouTube.navigation(to: target, clicked: true) == .inApp, "in-app link \(address)")
+            expect(YouTube.navigation(to: target, clicked: false) == .inApp, "in-app redirect or form \(address)")
+        }
+        for address in ["https://accounts.google.com/ServiceLogin?service=youtube",
+                        "https://accounts.google.com/v3/signin/identifier", "https://accounts.youtube.com/SetSID",
+                        "https://www.youtube.com/signin?action_handle_signin=true", "https://youtube.com/signin_prompt",
+                        "https://m.youtube.com/login"] {
+            let target = URL(string: address)!
+            expect(YouTube.navigation(to: target, clicked: true) == .signIn, "login link leaves WebKit")
+            expect(YouTube.navigation(to: target, clicked: false) == .signIn, "login redirect leaves WebKit")
+            expect(!YouTube.isShareable(target) && deepLink(address) == nil, "private auth pages")
+        }
+        let external = URL(string: "https://example.com/")!
+        expect(YouTube.navigation(to: external, clicked: true) == .external, "external click")
+        expect(YouTube.navigation(to: external, clicked: false) == .cancel, "no external auto redirect")
+        for text in ["https://accounts.google.com.example.org", "https://accounts.google.com@evil.test",
+                     "https://accounts.google.com:9999", "http://accounts.google.com", "file:///foo",
+                     "javascript:alert(1)", "mactube://open", "data:text/plain,hello"] {
+            let target = URL(string: text)!
+            expect(YouTube.navigation(to: target, clicked: false) == .cancel, "block redirect \(text)")
+            expect(YouTube.navigation(to: target, clicked: true) != .inApp, "untrusted origin \(text)")
+        }
+
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let file = dir.appendingPathComponent("state.json")
-
-        let test = "aqz-KE-bpKQ"
-        let watch = "https://www.youtube.com/watch?v=" + test
-        expect(YouTube.link(watch)?.id == test, "standard video")
-        expect(YouTube.link("youtube.com/watch?v=\(test)&t=32s")?.start == 32, "URL without scheme")
-        expect(YouTube.link("https://youtu.be/\(test)?t=1h2m3s")?.start == 3723, "short link")
-        expect(YouTube.link("https://m.youtube.com/shorts/\(test)?si=anything")?.id == test, "shorts")
-        expect(YouTube.link("https://youtube.com/live/\(test)?t=45")?.start == 45, "live")
-        expect(YouTube.link("https://www.youtube-nocookie.com/embed/\(test)?start=61")?.start == 61, "embed")
-        expect(YouTube.link(watch + "#t=10m")?.start == 600, "fragment")
-        expect(YouTube.link("https://youtube.com.example.org/watch?v=\(test)") == nil, "untrusted host")
-        expect(YouTube.link("https://youtube.com@evil.test/watch?v=\(test)") == nil, "user info")
-        expect(YouTube.link("https://example.com/watch?v=\(test)") == nil, "external")
-        expect(YouTube.link("https://youtu.be/bad") == nil, "too short")
-        expect(YouTube.link(watch + "%27") == nil, "unsafe ID")
-        expect(YouTube.parseTime(String(repeating: "9", count: 80)) == nil, "overflow")
-        expect(YouTube.parseTime("8h-1s") == nil, "bad timestamp")
-        expect(YouTube.link(YouTube.watch(test, at: 83).absoluteString) == VideoLink(id: test, start: 83), "URL round trip")
-        expect(YouTube.search("C++ & Swift").absoluteString.contains("C%2B%2B%20%26%20Swift"), "encoded query")
-        expect(YouTube.channelID("https://www.youtube.com/@test_user/videos") == "@test_user", "handle")
-        expect(YouTube.channelID("https://example.com/@bad") == nil, "external channel")
-        expect(YouTube.channelID("https://youtube.com/channel/UCYO_jab_esuFRV4b17AJtAw/videos") == "UCYO_jab_esuFRV4b17AJtAw", "channel link")
-        expect(Catalog.channels.allSatisfy(\.hasFeed), "feed IDs")
-        expect(Catalog.videos.allSatisfy { YouTube.isVideoID($0.id) }, "editorial IDs")
-        for video in Catalog.videos {
-            expect(FileManager.default.fileExists(atPath: "Resources/Artwork/\(video.artwork!).jpg"), "poster \(video.id)")
-        }
-        let video = Catalog.videos[0]
-        var state = try CollectionState.load(from: file)
-        state.toggle(video, in: \.later)
-        state.toggle(video, in: \.favorites)
-        expect(state.later.count == 1 && state.favorites.count == 1, "independent lists")
-        state.toggle(video, in: \.later)
-        expect(state.later.isEmpty, "toggle")
-        state.record(video, seconds: 58, duration: 60)
-        expect(state.history.first?.resume == 0, "nearly finished")
-        state.record(video, seconds: 27, duration: 0)
-        expect(state.history.first?.resume == 0, "live has no resume")
-        state.record(video, seconds: 12, duration: 120)
-        expect(state.history.count == 1 && state.history[0].resume == 12, "updated instead of duplicate")
-        state.trackHistory = false
-        state.record(video, seconds: 33, duration: 120)
-        expect(state.history[0].seconds == 12, "paused history")
-        state.trackHistory = true
-        try state.save(to: file)
-        let decoded = try CollectionState.load(from: file)
-        expect(decoded.favorites == [video] && decoded.history == state.history, "persistence")
-        let session = Session(file: file)
-        session.play(video)
-        expect(session.route == .watch(video, 12), "resume from disk")
-        session.search(video.url.absoluteString + "&t=74")
-        expect(session.route == .watch(video, 74), "explicit time overrides history")
-        session.back()
-        expect(session.route == .watch(video, 12) && session.canForward, "back")
-        session.next()
-        expect(session.route == .watch(video, 74), "forward")
-        session.search("  swift ui  ")
-        expect(session.route == .search("swift ui"), "trimmed search")
-        let xml = """
-        <feed xmlns:yt="http://www.youtube.com/xml/schemas/2015"><entry>
-        <yt:videoId>\(test)</yt:videoId><title>Swift &amp; UI</title>
-        <author><name>Alice</name></author><published>2024-01-01T00:00:00+00:00</published>
-        </entry><entry><yt:videoId>broken</yt:videoId></entry></feed>
-        """
-        let feed = try ChannelFeed().read(Data(xml.utf8), channel: Catalog.channels[0])
-        expect(feed.count == 1 && feed[0].title == "Swift & UI" && feed[0].published != nil, "Atom parsing")
-        do {
-            _ = try ChannelFeed().read(Data("<html/>".utf8), channel: Catalog.channels[1])
-            fatalError("non-Atom document accepted")
-        } catch { count += 1 }
-        let data = Data(#"{"items":[{"id":{"videoId":"aqz-KE-bpKQ"},"snippet":{"title":"A &amp; B","channelTitle":"Example","channelId":"UCYO_jab_esuFRV4b17AJtAw","publishedAt":"2020-10-01T00:00:00Z"}}],"nextPageToken":"more"}"#.utf8)
-        let page = try VideoService.decodeSearch(data)
-        expect(page.videos[0].title == "A & B" && page.next == "more", "search parsing")
-        expect(PlayerDocument.html(id: "bad'ID", start: -1).isEmpty, "reject invalid embed")
-        let player = PlayerDocument.html(id: test, start: 42)
-        expect(player.contains("start:42") && player.contains("origin:'https://") && player.contains("youtube.com/iframe_api"), "player configuration")
+        let missing = try LocalLibrary.load(from: file)
+        expect(missing == nil, "no pre-filled library")
+        let video = #"{"id":"aqz-KE-bpKQ","title":"Test","author":"Alice","topic":"Example"}"#
+        let data = Data("""
+        {"favorites":[\(video)],"later":[],"history":[{"video":\(video),"seconds":12,"duration":120,"updated":10}],
+        "channels":[{"id":"@example","title":"Example"}],"trackHistory":true,"resumePlayback":true,
+        "searches":["test"],"appearance":"system","listMode":false}
+        """.utf8)
+        try data.write(to: file)
+        let library = try LocalLibrary.load(from: file)!
+        expect(library.favorites.first?.url()?.absoluteString == watch, "open old favorites")
+        expect(library.channels.first?.id == "@example" && library.searches == ["test"], "legacy archive")
+        let item = library.history[0]
+        expect(item.video.url(at: item.resume)?.absoluteString == watch + "&t=12s", "resume old history")
+        expect(LocalLibrary.Watched(video: item.video, seconds: 118, duration: 120).resume == 0, "completed video")
+        expect(LocalLibrary.Watched(video: item.video, seconds: 15, duration: 0).resume == 0, "live video")
+        let unchanged = try Data(contentsOf: file)
+        expect(unchanged == data, "archive remains untouched")
+        try await checkAccounts()
         print("Passed \(count) checks")
     }
 }

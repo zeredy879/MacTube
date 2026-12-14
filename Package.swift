@@ -8,10 +8,7 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "MacTube",
-            path: ".",
-            exclude: ["Scripts", "Tests", "Docs", "Info.plist", "build.sh", "test.sh", "release.sh", "README.md"],
-            sources: ["Sources/MacTube"],
-            resources: [.copy("Resources/Artwork")]
+            path: "Sources/MacTube"
         )
     ]
 )

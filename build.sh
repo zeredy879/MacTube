@@ -4,6 +4,10 @@ cd "$(dirname "$0")"
 source Scripts/Toolchain.sh
 app="$build/MacTube.app"
 resources="$app/Contents/Resources"
+# Keep a previous preview bundle out of the new app's signed resources.
+if [[ -d "$resources/Artwork" ]]; then
+    mv "$app" "$(mktemp -d "$build/previous.XXXXXXXX")/"
+fi
 mkdir -p "$resources" "$app/Contents/MacOS"
 cp Info.plist "$app/Contents/"
 if [[ -n "${MACTUBE_VERSION:-}" ]]; then
@@ -16,7 +20,6 @@ if [[ -n "${MACTUBE_VERSION:-}" ]]; then
     plutil -replace MacTubeReleaseVersion -string "$MACTUBE_VERSION" "$app/Contents/Info.plist"
 fi
 plutil -lint "$app/Contents/Info.plist"
-cp -R Resources/Artwork "$resources/"
 swiftc "${opts[@]}" Scripts/Icon.swift -o "$build/icon"
 "$build/icon" "$build/AppIcon.iconset" "$resources/AppIcon.icns"
 for arch in arm64 x86_64; do

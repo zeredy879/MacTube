@@ -10,3 +10,4 @@ dist/
 *.p12
 *.p8
 *.mobileprovision
+client_secret*.json
